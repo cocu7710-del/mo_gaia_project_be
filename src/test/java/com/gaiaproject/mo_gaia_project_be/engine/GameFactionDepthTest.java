@@ -474,4 +474,84 @@ class GameFactionDepthTest {
         assertTrue(tilePicked);
         assertEquals(1, p4.getTechTiles().size());
     }
+
+    // ═══ 최종 점수 "위성" 지표 — 하이브 우주정거장 포함 (기물 기준) ═══
+
+    /** 최종 점수 타일을 FINAL_TILE_SATELLITES 하나로 고정하고 플레이어별 순위 VP를 돌려준다 */
+    private Map<String, Integer> satelliteRankVp(GameState state) {
+        state.getBoard().getFinalScoringTiles().clear();
+        state.getBoard().getFinalScoringTiles().add("FINAL_TILE_SATELLITES");
+        var preview = engine.finalScorePreview(state);
+        Map<String, Integer> rank = new java.util.LinkedHashMap<>();
+        state.getPlayers().keySet().forEach(pid -> rank.put(pid, preview.get(pid).get("rank")));
+        return rank;
+    }
+
+    /** 위성·건물·함대가 없는 빈 우주 헥스 n개 */
+    private List<String> freeSpaceKeys(GameState state, int n) {
+        return state.getHexes().entrySet().stream()
+                .filter(e -> "EMPTY".equals(e.getValue().getPlanet()) && !e.getValue().hasBuilding()
+                        && e.getValue().getSatelliteOwners().isEmpty() && e.getValue().getShip() == null)
+                .map(Map.Entry::getKey).limit(n).toList();
+    }
+
+    private void putStation(GameState state, String key, String owner) {
+        state.getHexes().get(key).setBuildingOwner(owner);
+        state.getHexes().get(key).setBuildingType("SPACE_STATION");
+    }
+
+    @Test
+    void 위성_지표는_정거장만_가진_하이브도_센다() {
+        GameState state = depthGame();
+        List<String> keys = freeSpaceKeys(state, 3);
+        keys.subList(0, 2).forEach(k -> state.getHexes().get(k).getSatelliteOwners().add("p1")); // 기오덴 위성 2
+        putStation(state, keys.get(2), "p3"); // 하이브 정거장 1
+
+        Map<String, Integer> rank = satelliteRankVp(state);
+        assertEquals(18, rank.get("p1"));
+        assertEquals(12, rank.get("p3")); // 정거장 1 → 2위 (0이면 순위 VP 없음)
+    }
+
+    @Test
+    void 위성_지표는_하이브_QIC_위성과_정거장을_합산한다() {
+        GameState state = depthGame();
+        List<String> keys = freeSpaceKeys(state, 5);
+        keys.subList(0, 3).forEach(k -> state.getHexes().get(k).getSatelliteOwners().add("p1")); // 기오덴 3
+        state.getHexes().get(keys.get(3)).getSatelliteOwners().add("p3"); // 하이브 위성 1
+        putStation(state, keys.get(4), "p3"); // + 정거장 1 = 2 (정거장 무시 시 1)
+
+        // p3 = 2, p1 = 3 → p1 1위, p3 2위. 같은 값이 되도록 p1을 2로 줄이면 공동 순위
+        assertEquals(12, satelliteRankVp(state).get("p3"));
+        state.getHexes().get(keys.get(2)).getSatelliteOwners().remove("p1");
+        Map<String, Integer> tie = satelliteRankVp(state);
+        assertEquals(15, tie.get("p1")); // 2 = 2 동률 → (18+12)/2
+        assertEquals(15, tie.get("p3"));
+    }
+
+    @Test
+    void 같은_헥스의_내_정거장과_내_위성은_2개로_센다() {
+        GameState state = depthGame();
+        List<String> keys = freeSpaceKeys(state, 3);
+        keys.subList(0, 2).forEach(k -> state.getHexes().get(k).getSatelliteOwners().add("p1")); // 기오덴 2
+        putStation(state, keys.get(2), "p3");
+        state.getHexes().get(keys.get(2)).getSatelliteOwners().add("p3"); // 같은 헥스: 정거장 + 위성 = 2
+
+        Map<String, Integer> rank = satelliteRankVp(state);
+        assertEquals(15, rank.get("p1")); // 2 = 2 동률
+        assertEquals(15, rank.get("p3"));
+    }
+
+    @Test
+    void 위성_지표는_일반_종족의_기존_값을_유지한다() {
+        GameState state = depthGame();
+        List<String> keys = freeSpaceKeys(state, 3);
+        keys.subList(0, 2).forEach(k -> state.getHexes().get(k).getSatelliteOwners().add("p1"));
+        state.getHexes().get(keys.get(2)).getSatelliteOwners().add("p2");
+
+        Map<String, Integer> rank = satelliteRankVp(state);
+        assertEquals(18, rank.get("p1"));
+        assertEquals(12, rank.get("p2"));
+        assertEquals(0, rank.get("p3"));
+        assertEquals(0, rank.get("p4"));
+    }
 }
