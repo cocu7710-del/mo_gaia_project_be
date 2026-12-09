@@ -315,7 +315,7 @@ public class GameEngine {
             decreaseStock(p, "MINE");
             hex.setParasiteOwner(submit.playerId());
             roundScore(state, p, "MINE_PLACED", 1);
-            techMineBuildVp(p, "GAIA".equals(planet));
+            techMineBuildVp(p, false); // 가이아 광산 건설 보너스(기본⑧)는 땅 종류 의존 — 기생 광산 제외, 광산 건설 자체 보너스(고급⑯)만
             // 기생 광산은 초월 차원 보너스 VP 대상이 아니다 (C-2)
             newColonizationTriggers(state, submit.playerId(), newSector, false, hex.getSectorId()); // 기생은 행성 종류 미개척
             if (hasAbility(faction, "PI_PARASITE_MINE_KNOWLEDGE_2")

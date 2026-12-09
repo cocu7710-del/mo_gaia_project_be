@@ -193,4 +193,50 @@ class GameParasiteCountTest {
         realMine(state, "p1", "GAIA");
         assertEquals(1, passVp(state, "PASS_" + state.getRound()));
     }
+
+    // ═══ 가이아 광산 건설 보너스 (기본 타일⑧) ═══
+
+    private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, -1}, {-1, 1}};
+
+    /** p1 광산 바로 옆 빈 행성 헥스를 planet 행성으로 바꿔 두고 (host가 있으면 p2 광산 건설), 기본 타일⑧ 보유 상태로 p1이 건설한다. 받은 TECH_BASIC VP */
+    private int buildNextToMine(String planet, boolean hostedByP2) {
+        GameState state = game();
+        PlayerState p1 = state.player("p1");
+        p1.getTechTiles().add("BASIC_TILE_8"); // 가이아 광산 건설마다 3VP
+        p1.setCredits(50);
+        p1.setOre(50);
+        p1.setQic(10);
+        String mineKey = findHex(state, h -> "p1".equals(h.getBuildingOwner()) && "MINE".equals(h.getBuildingType()));
+        var c = com.gaiaproject.mo_gaia_project_be.engine.map.HexCoord.parse(mineKey);
+        String key = null;
+        for (int[] d : DIRS) {
+            String n = new com.gaiaproject.mo_gaia_project_be.engine.map.HexCoord(c.q() + d[0], c.r() + d[1]).key();
+            var h = state.getHexes().get(n);
+            if (h != null && !h.hasBuilding() && h.getSatelliteOwners().isEmpty() && h.getShip() == null) {
+                key = n;
+                break;
+            }
+        }
+        var hex = state.getHexes().get(key);
+        hex.setPlanet(planet);
+        if (hostedByP2) {
+            hex.setBuildingOwner("p2");
+            hex.setBuildingType("MINE");
+        }
+        var target = com.gaiaproject.mo_gaia_project_be.engine.map.HexCoord.parse(key);
+        int before = p1.getVpBreakdown().getOrDefault("TECH_BASIC", 0);
+        engine.apply(state, new GameEngine.Submit("p1", "ACTION_BUILD_MINE", null,
+                Map.of("hexQ", target.q(), "hexR", target.r(), "qicForRange", 0)));
+        return p1.getVpBreakdown().getOrDefault("TECH_BASIC", 0) - before;
+    }
+
+    @Test
+    void 기생_광산은_기본타일8_가이아_광산_건설_점수를_주지_않는다() {
+        assertEquals(0, buildNextToMine("GAIA", true));
+    }
+
+    @Test
+    void 내_가이아_광산_건설은_기본타일8_점수를_준다() {
+        assertEquals(3, buildNextToMine("GAIA", false));
+    }
 }
