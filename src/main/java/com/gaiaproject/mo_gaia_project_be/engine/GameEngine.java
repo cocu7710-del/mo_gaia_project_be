@@ -2487,7 +2487,7 @@ public class GameEngine {
 
     private int gaiaPlanetCount(GameState state, String playerId) {
         return (int) state.getHexes().values().stream()
-                .filter(h -> hasBuildingOf(h, playerId) && "GAIA".equals(h.getPlanet()))
+                .filter(h -> hasOwnLandBuilding(h, playerId) && "GAIA".equals(h.getPlanet()))
                 .count();
     }
 

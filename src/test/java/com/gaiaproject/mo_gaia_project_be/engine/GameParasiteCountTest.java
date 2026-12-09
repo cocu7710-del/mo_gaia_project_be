@@ -112,4 +112,85 @@ class GameParasiteCountTest {
         realMine(state, "p1", "ASTEROIDS");
         assertEquals(2, passVp(state, "TECH_ADV"));
     }
+
+    // ═══ 가이아 행성 수 ═══
+
+    @Test
+    void 기생_광산은_최종_점수_가이아_행성_수에_세지_않는다() {
+        GameState state = game();
+        parasiteMine(state, "GAIA");
+        Map<String, Integer> rank = finalRankVp(state, "FINAL_TILE_GAIA_PLANET");
+        assertEquals(18, rank.get("p2"));
+        assertEquals(0, rank.get("p1"));
+    }
+
+    @Test
+    void 기생_광산은_고급타일6_가이아_행성당_점수에_세지_않는다() {
+        GameState state = game();
+        parasiteMine(state, "GAIA");
+        assertEquals(0, takeAdvTile6(state));
+    }
+
+    @Test
+    void 내_가이아_광산은_고급타일6_가이아_행성당_점수에_센다() {
+        GameState state = game();
+        realMine(state, "p1", "GAIA");
+        assertEquals(2, takeAdvTile6(state));
+    }
+
+    /** 고급 기술 타일⑥(가이아 행성당 2VP, 즉시)을 획득하고 받은 TECH_ADV VP */
+    private int takeAdvTile6(GameState state) {
+        PlayerState p1 = state.player("p1");
+        p1.getTechTiles().add("BASIC_TILE_3");
+        p1.getFederationTokens().add("FED_TILE_2");
+        p1.getTracks().put("SCIENCE", 4);
+        state.getBoard().getAdvTechOffers().put("SCIENCE", "ADV_TILE_6");
+        state.getDecisionStack().add(new com.gaiaproject.mo_gaia_project_be.engine.model.Decision(
+                state.newDecisionId(), "CHOOSE_TECH_TILE", "p1", Map.of()));
+        int before = p1.getVpBreakdown().getOrDefault("TECH_ADV", 0);
+        engine.apply(state, new GameEngine.Submit("p1", "CHOOSE_TECH_TILE", state.topDecision().getId(),
+                Map.of("position", "SCIENCE", "advanced", true, "coveredTile", "BASIC_TILE_3")));
+        return p1.getVpBreakdown().getOrDefault("TECH_ADV", 0) - before;
+    }
+
+    @Test
+    void 기생_광산은_가이아_트랙_5단계_보너스_가이아_행성_수에_세지_않는다() {
+        GameState state = game();
+        parasiteMine(state, "GAIA");
+        assertEquals(4, reachGaiaLevel5(state)); // 4 + 가이아 행성 0
+    }
+
+    @Test
+    void 내_가이아_광산은_가이아_트랙_5단계_보너스에_센다() {
+        GameState state = game();
+        realMine(state, "p1", "GAIA");
+        assertEquals(5, reachGaiaLevel5(state)); // 4 + 1
+    }
+
+    /** 가이아 트랙을 5단계로 올리고 받은 TECH_BASIC VP */
+    private int reachGaiaLevel5(GameState state) {
+        PlayerState p1 = state.player("p1");
+        p1.getTracks().put("GAIA_FORMING", 4);
+        p1.setKnowledge(20);
+        p1.getFederationTokens().add("FED_TILE_2");
+        int before = p1.getVpBreakdown().getOrDefault("TECH_BASIC", 0);
+        engine.apply(state, new GameEngine.Submit("p1", "ACTION_RESEARCH", null, Map.of("track", "GAIA_FORMING")));
+        return p1.getVpBreakdown().getOrDefault("TECH_BASIC", 0) - before;
+    }
+
+    @Test
+    void 기생_광산은_부스터8_패스_가이아_행성당_점수에_세지_않는다() {
+        GameState state = game();
+        state.player("p1").setBooster("BOOSTER_8");
+        parasiteMine(state, "GAIA");
+        assertEquals(0, passVp(state, "PASS_" + state.getRound()));
+    }
+
+    @Test
+    void 내_가이아_광산은_부스터8_패스_점수에_센다() {
+        GameState state = game();
+        state.player("p1").setBooster("BOOSTER_8");
+        realMine(state, "p1", "GAIA");
+        assertEquals(1, passVp(state, "PASS_" + state.getRound()));
+    }
 }
