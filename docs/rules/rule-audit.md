@@ -661,7 +661,7 @@
 | D. 파워·리치 | GameFactionDepthTest (브레인스톤 충전/사용·타클론 PI 리치), GameEngineUpgradeTest (리치 동시 응답), GameServiceAutoLeechTest (자동 응답 설정), GameEdgeRulesTest (6R 패스자 예외) |
 | E. 연구 트랙 | GameEngineActionsTest·UpgradeTest (연구 비용·5레벨 토큰·검은행성 연쇄), GameRoundCycleTest (경제/지식 수입), GameSetupTest (레벨 1 보상) |
 | F. 기술 타일 | GameEngineUpgradeTest (고급 조건 트랙4/공용·덮기 효과 상실·패시브 VP), GameFleetTest (확장 타일 함대 연결·확장③ 무료 건설·리벨리온 트리거) |
-| G. 연방 | GameFactionDepthTest (하이브 누적·위성 최소성), GameFactionDepth2Test (모웨이드 링·위성 공존/정거장 위 배치·미입장 함대 타일 거부·공급처 선택) |
+| G. 연방 | GameFactionDepthTest (하이브 누적·위성 최소성·내 정거장↔내 위성 겹침 거부/남의 기물과 겹침 허용), GameFactionDepth2Test (모웨이드 링·타인 위성/타인 정거장 위 위성 배치·미입장 함대 타일 거부·공급처 선택) |
 | H. 인공물 | GameFleetTest (⑦⑧ 카운트 규칙·광산 건설 라운드 점수·⑬ 토큰 조건) |
 | J. 점수·종료 | 전 스위트 공통 vpBreakdown 불변식, GameBiddingTest (비딩 차감), GameEngineUpgradeTest (최종 점수 미리보기 일관성·동률 순위), GameEdgeRulesTest (최종 점수 진입) |
 
