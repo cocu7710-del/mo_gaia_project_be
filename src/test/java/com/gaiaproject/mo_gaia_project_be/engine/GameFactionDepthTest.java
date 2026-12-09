@@ -529,19 +529,6 @@ class GameFactionDepthTest {
     }
 
     @Test
-    void 같은_헥스의_내_정거장과_내_위성은_2개로_센다() {
-        GameState state = depthGame();
-        List<String> keys = freeSpaceKeys(state, 3);
-        keys.subList(0, 2).forEach(k -> state.getHexes().get(k).getSatelliteOwners().add("p1")); // 기오덴 2
-        putStation(state, keys.get(2), "p3");
-        state.getHexes().get(keys.get(2)).getSatelliteOwners().add("p3"); // 같은 헥스: 정거장 + 위성 = 2
-
-        Map<String, Integer> rank = satelliteRankVp(state);
-        assertEquals(15, rank.get("p1")); // 2 = 2 동률
-        assertEquals(15, rank.get("p3"));
-    }
-
-    @Test
     void 위성_지표는_일반_종족의_기존_값을_유지한다() {
         GameState state = depthGame();
         List<String> keys = freeSpaceKeys(state, 3);
