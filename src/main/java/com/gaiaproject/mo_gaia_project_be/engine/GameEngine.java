@@ -2521,12 +2521,10 @@ public class GameEngine {
                                          String sectorId) {
         PlayerState p = state.player(playerId);
         JsonNode faction = data.faction(p.getFaction());
-        if (newSector) {
+        // 1헥스 타일(SINGLE_*·FLEET_*)은 구역이 아니므로 새 섹터 진입이 아니다
+        if (newSector && isRealSector(sectorId)) {
             roundScore(state, p, "NEW_SECTOR_ENTERED", 1);
-            // 다카니안 PI: 기본 구역(10헥스)·깊은 구역(3헥스)만 해당 — 1헥스 타일(SINGLE_*) 제외
-            boolean bonusSector = sectorId != null
-                    && (sectorId.startsWith("SECTOR_") || sectorId.startsWith("DEEP_"));
-            if (bonusSector && hasAbility(faction, "PI_NEW_SECTOR_MINE_BONUS")
+            if (hasAbility(faction, "PI_NEW_SECTOR_MINE_BONUS")
                     && builtCount(state, playerId, "PLANETARY_INSTITUTE") > 0) {
                 p.setCredits(p.getCredits() + 2); // 다카니안 PI: 새 섹터 광산 +2크레딧 +1지식
                 p.setKnowledge(p.getKnowledge() + 1);
@@ -2541,6 +2539,19 @@ public class GameEngine {
         }
     }
 
+    /** 구역(섹터) 판정 — SECTOR_(기본)·DEEP_SECTOR_(깊은) 타일만. 1헥스 타일(SINGLE_*·FLEET_*)은 구역이 아니다 */
+    private static boolean isRealSector(String sectorId) {
+        return isBaseSector(sectorId) || isDeepSector(sectorId);
+    }
+
+    private static boolean isBaseSector(String sectorId) {
+        return sectorId != null && sectorId.startsWith("SECTOR_");
+    }
+
+    private static boolean isDeepSector(String sectorId) {
+        return sectorId != null && sectorId.startsWith("DEEP_SECTOR_");
+    }
+
     /** 건물 보유 판정 — 란티다 기생 광산 포함, 가이아포머·하이브 위성(우주정거장)은 건물이 아니므로 제외 */
     private static boolean hasBuildingOf(HexState h, String playerId) {
         return (playerId.equals(h.getBuildingOwner())
@@ -2553,7 +2564,7 @@ public class GameEngine {
     private int sectorsWithBuildingBase(GameState state, String playerId) {
         Set<String> sectors = new HashSet<>();
         for (HexState h : state.getHexes().values()) {
-            if (hasBuildingOf(h, playerId) && h.getSectorId().startsWith("SECTOR_")) {
+            if (hasBuildingOf(h, playerId) && isBaseSector(h.getSectorId())) {
                 sectors.add(h.getSectorId());
             }
         }
@@ -2563,7 +2574,7 @@ public class GameEngine {
     private int deepSectorsWithBuilding(GameState state, String playerId) {
         Set<String> sectors = new HashSet<>();
         for (HexState h : state.getHexes().values()) {
-            if (hasBuildingOf(h, playerId) && h.getSectorId().startsWith("DEEP_")) {
+            if (hasBuildingOf(h, playerId) && isDeepSector(h.getSectorId())) {
                 sectors.add(h.getSectorId());
             }
         }
