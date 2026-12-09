@@ -72,6 +72,7 @@ v1 버그 영역 (우회 경로 무검증). 확정 룰 — 서버가 아래 순�
 ## 6. 최종 점수 타일 정의 확정
 
 - FINAL_TILE_FEDERATION_POWER → **FINAL_TILE_SATELLITES로 개명**: "가장 많은 위성" — 연방 그룹의 위성(토큰 헥스) 개수 합. 하이브의 QIC 위성도 동일 카운트 ✅
+  - **하이브 우주정거장(SPACE_STATION)도 위성으로 센다** ✅ — 정거장은 위성 지표에 1개로 센다
 - FINAL_TILE_SECTORS_WITH_BUILDINGS: 딥 섹터 **제외 유지** — 딥 섹터는 별도 타일(FINAL_TILE_DEEP_SECTORS)이 있으므로 중복 배제 ✅
 - 동점 처리: 해당 등수들의 VP 합 ÷ 인원 (정수 내림), 달성도 0이면 순위 VP 없음 ✅ (v1 유지)
 

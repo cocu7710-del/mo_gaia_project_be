@@ -3136,8 +3136,11 @@ public class GameEngine {
             }
             case "DEEP_SECTORS_WITH_BUILDING" -> deepSectorsWithBuilding(state, playerId);
             case "PLANET_TYPES" -> planetTypesWithArtifacts(state, playerId);
+            // 일반 위성 + 하이브 QIC 위성(satelliteOwners) + 하이브 우주정거장(SPACE_STATION)
             case "SATELLITES" -> (int) state.getHexes().values().stream()
-                    .filter(h -> h.getSatelliteOwners().contains(playerId)).count();
+                    .mapToLong(h -> (h.getSatelliteOwners().contains(playerId) ? 1 : 0)
+                            + (playerId.equals(h.getBuildingOwner()) && "SPACE_STATION".equals(h.getBuildingType()) ? 1 : 0))
+                    .sum();
             case "MAX_PI_ACADEMY_DISTANCE" -> {
                 List<HexCoord> pis = new ArrayList<>();
                 List<HexCoord> academies = new ArrayList<>();
