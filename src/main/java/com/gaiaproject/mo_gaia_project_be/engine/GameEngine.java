@@ -2560,6 +2560,13 @@ public class GameEngine {
                 || playerId.equals(h.getParasiteOwner());
     }
 
+    /** 땅 종류에 따라 갈리는 카운트(소행성·가이아)용 건물 보유 판정 — 란티다 기생 광산 제외 (hasBuildingOf와 다름) */
+    private static boolean hasOwnLandBuilding(HexState h, String playerId) {
+        return playerId.equals(h.getBuildingOwner())
+                && !"GAIAFORMER".equals(h.getBuildingType())
+                && !"SPACE_STATION".equals(h.getBuildingType());
+    }
+
     /** 기본 섹터 중 내 건물이 있는 섹터 수 — 건물 개수가 아니라 "섹터당" 판정 (공식 카드 문구 기준) */
     private int sectorsWithBuildingBase(GameState state, String playerId) {
         Set<String> sectors = new HashSet<>();
@@ -2583,7 +2590,7 @@ public class GameEngine {
 
     private int asteroidBuildings(GameState state, String playerId) {
         return (int) state.getHexes().values().stream()
-                .filter(h -> hasBuildingOf(h, playerId) && "ASTEROIDS".equals(h.getPlanet()))
+                .filter(h -> hasOwnLandBuilding(h, playerId) && "ASTEROIDS".equals(h.getPlanet()))
                 .count()
                 + (state.player(playerId).getArtifacts().contains("ARTIFACT_7") ? 1 : 0); // ⑦ 가상 소행성 광산 포함
     }
