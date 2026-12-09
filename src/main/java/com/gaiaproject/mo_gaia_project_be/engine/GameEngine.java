@@ -851,9 +851,10 @@ public class GameEngine {
         }
         for (String key : satellites) {
             HexState h = state.getHexes().get(key);
-            // 빈 우주(우주정거장 위 허용) — 다른 플레이어 위성과는 공존 가능, 내 위성 중복만 불가
+            // 빈 우주 — 다른 플레이어의 위성·우주정거장과는 공존 가능, 내 위성 중복·내 우주정거장 위는 불가
             if (h == null || !"EMPTY".equals(h.getPlanet()) || h.getShip() != null
                     || (h.hasBuilding() && !"SPACE_STATION".equals(h.getBuildingType()))
+                    || (h.hasBuilding() && submit.playerId().equals(h.getBuildingOwner()))
                     || h.getSatelliteOwners().contains(submit.playerId())) {
                 throw new EngineException("위성을 배치할 수 없는 헥스입니다: " + key);
             }
@@ -1417,7 +1418,10 @@ public class GameEngine {
         HexState hex = requireHex(state, submit);
         PlayerState p = state.player(submit.playerId());
         if (!"EMPTY".equals(hex.getPlanet()) || hex.hasBuilding() || hex.getShip() != null) {
-            throw new EngineException("우주정거장은 빈 우주 헥스에만 배치할 수 있습니다"); // 위성 있는 헥스는 허용
+            throw new EngineException("우주정거장은 빈 우주 헥스에만 배치할 수 있습니다");
+        }
+        if (hex.getSatelliteOwners().contains(submit.playerId())) { // 남의 위성이 있는 헥스는 허용
+            throw new EngineException("내 위성이 있는 헥스에는 우주정거장을 배치할 수 없습니다");
         }
         int qicForRange = intOf(submit.payload(), "qicForRange");
         checkRange(state, submit.playerId(), coordOf(submit), p, qicForRange, 0);

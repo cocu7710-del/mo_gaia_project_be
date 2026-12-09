@@ -118,7 +118,7 @@ class GameFactionDepth2Test {
     }
 
     @Test
-    void 위성은_타인_위성이나_우주정거장_헥스에도_배치되고_미입장_함대_연방_타일은_거부된다() {
+    void 위성은_타인_위성이나_타인_우주정거장_헥스에도_배치되고_미입장_함대_연방_타일은_거부된다() {
         GameState state = depthGame();
         PlayerState p1 = state.player("p1");
         state.setActivePlayer("p1");
@@ -138,7 +138,7 @@ class GameFactionDepth2Test {
             hex.setShip(null);
         }
         state.getHexes().get("1,0").getSatelliteOwners().add("p3");     // 타인 위성 공존 허용
-        state.getHexes().get("3,0").setBuildingOwner("p4");             // 하이브 우주정거장 위 허용
+        state.getHexes().get("3,0").setBuildingOwner("p4");             // 타인(하이브) 우주정거장 위 허용 — 정거장 소유자(p4)는 위성 소유자(p1)와 다름
         state.getHexes().get("3,0").setBuildingType("SPACE_STATION");
         p1.setBowl1(5);
 

@@ -474,4 +474,93 @@ class GameFactionDepthTest {
         assertTrue(tilePicked);
         assertEquals(1, p4.getTechTiles().size());
     }
+
+    // ═══ 하이브 정거장·위성 겹침 — 내 기물끼리는 불가, 남의 기물과는 가능 ═══
+
+    private GameEngine.Submit stationSubmit(GameState state, String key) {
+        HexCoord target = HexCoord.parse(key);
+        int qic = EngineTestSupport.qicForRange(state, "p3", target, 1);
+        return new GameEngine.Submit("p3", "ACTION_SPECIAL", null,
+                Map.of("source", "FACTION", "id", "PI_ACTION_SPACE_STATION",
+                        "hexQ", target.q(), "hexR", target.r(), "qicForRange", qic));
+    }
+
+    /** 정거장 배치 가능한 빈 우주 헥스 + 그 위에 satelliteOwner의 위성을 올려 둔 상태 */
+    private String hexWithSatelliteOf(GameState state, String satelliteOwner) {
+        state.player("p3").setQic(20);
+        state.setActivePlayer("p3");
+        String key = findHex(state, h -> "EMPTY".equals(h.getPlanet()) && !h.hasBuilding()
+                && h.getSatelliteOwners().isEmpty() && h.getShip() == null);
+        state.getHexes().get(key).getSatelliteOwners().add(satelliteOwner);
+        return key;
+    }
+
+    @Test
+    void 하이브는_내_위성이_있는_헥스에_정거장을_놓을_수_없다() {
+        GameState state = depthGame();
+        String key = hexWithSatelliteOf(state, "p3");
+
+        EngineException e = assertThrows(EngineException.class,
+                () -> engine.apply(state, stationSubmit(state, key)));
+        assertTrue(e.getMessage().contains("위성"), e.getMessage());
+        assertEquals(null, state.getHexes().get(key).getBuildingType());
+    }
+
+    @Test
+    void 하이브는_남의_위성이_있는_헥스에는_정거장을_놓을_수_있다() {
+        GameState state = depthGame();
+        String key = hexWithSatelliteOf(state, "p1");
+
+        engine.apply(state, stationSubmit(state, key));
+        assertEquals("SPACE_STATION", state.getHexes().get(key).getBuildingType());
+        assertEquals("p3", state.getHexes().get(key).getBuildingOwner());
+        assertTrue(state.getHexes().get(key).getSatelliteOwners().contains("p1"));
+    }
+
+    /** 파워 7 클러스터 (0,0)PI·(2,0)연구소·(4,0)교역소 — 위성 (1,0)·(3,0)으로 연결. (3,0)에 stationOwner의 정거장 */
+    private GameEngine.Submit federationOverStation(GameState state, String stationOwner) {
+        PlayerState p3 = state.player("p3");
+        p3.setQic(10);
+        state.setActivePlayer("p3");
+        String[][] buildings = {{"0,0", "PLANETARY_INSTITUTE"}, {"2,0", "RESEARCH_LAB"}, {"4,0", "TRADING_STATION"}};
+        for (String[] spec : buildings) {
+            HexState hex = state.getHexes().get(spec[0]);
+            hex.setBuildingOwner("p3");
+            hex.setBuildingType(spec[1]);
+        }
+        for (String key : List.of("1,0", "3,0")) {
+            HexState hex = state.getHexes().get(key);
+            hex.setPlanet("EMPTY");
+            hex.setBuildingOwner(null);
+            hex.setBuildingType(null);
+            hex.setShip(null);
+        }
+        putStationAt(state, "3,0", stationOwner);
+        return new GameEngine.Submit("p3", "ACTION_FORM_FEDERATION", null,
+                Map.of("buildings", List.of("0,0", "2,0", "4,0"), "satellites", List.of("1,0", "3,0")));
+    }
+
+    private void putStationAt(GameState state, String key, String owner) {
+        state.getHexes().get(key).setBuildingOwner(owner);
+        state.getHexes().get(key).setBuildingType("SPACE_STATION");
+    }
+
+    @Test
+    void 하이브는_내_정거장이_있는_헥스에_위성을_놓을_수_없다() {
+        GameState state = depthGame();
+        GameEngine.Submit submit = federationOverStation(state, "p3");
+
+        EngineException e = assertThrows(EngineException.class, () -> engine.apply(state, submit));
+        assertTrue(e.getMessage().contains("3,0"), e.getMessage());
+        assertTrue(state.getHexes().get("3,0").getSatelliteOwners().isEmpty());
+    }
+
+    @Test
+    void 하이브는_남의_정거장이_있는_헥스에는_위성을_놓을_수_있다() {
+        GameState state = depthGame();
+        GameEngine.Submit submit = federationOverStation(state, "p1"); // 다른 플레이어 소유 정거장 (테스트 편의 직접 배치)
+
+        engine.apply(state, submit);
+        assertTrue(state.getHexes().get("3,0").getSatelliteOwners().contains("p3"));
+    }
 }
